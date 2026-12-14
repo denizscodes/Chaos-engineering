@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CARA-Opt | Dayanıklılık & Kaos Mühendisliği Denetleyicisi</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @keyframes pulse-subtle {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        .live-badge { animation: pulse-subtle 2s infinite; }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #09090b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #27272a;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f3f46;
+        }
+    </style>
+</head>
+<body class="bg-black text-zinc-100 min-h-screen font-sans selection:bg-zinc-800 selection:text-white">
+
+    <!-- Header -->
+    <header class="border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur sticky top-0 z-50 px-6 py-4 flex flex-wrap justify-between items-center gap-4">
+        <div class="flex items-center gap-3">
+            <div class="w-3.5 h-3.5 rounded-full bg-emerald-500 live-badge shadow-[0_0_8px_rgba(16,185,129,0.6)]"></div>
+            <div>
+                <h1 class="text-xl font-bold tracking-tight bg-gradient-to-r from-emerald-400 via-teal-300 to-zinc-100 bg-clip-text text-transparent">
+                    CARA-Opt Denetleyici &amp; Kaos Laboratuvarı
+                </h1>
+                <p class="text-xs text-zinc-400">TÜBİTAK 2209-A: Güven Kapılı ve İşlem Güvenli Uyarlanır Dayanıklılık Optimizasyonu</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3 text-xs">
+            <span id="system-time" class="text-zinc-500 font-mono">--:--:--</span>
+            <button onclick="replenishStock()" class="bg-teal-950/60 hover:bg-teal-900 border border-teal-800/80 text-teal-300 px-3 py-1.5 rounded transition font-medium flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                Depo Stoklarını Doldur (+10.000)
+            </button>
+            <button onclick="resetAllDatabases()" class="bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/80 text-rose-300 px-3 py-1.5 rounded transition font-medium">
+                Sistemi &amp; Siparişleri Sıfırla
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto p-6 space-y-6">
+
+        <!-- Metrics Row -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <!-- Card 1 -->
+            <div class="bg-zinc-950 border border-zinc-800/90 rounded-xl p-4 shadow-sm hover:border-zinc-700 transition">
+                <span class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Mikroservis Durumu</span>
+                <div class="mt-2 flex items-baseline justify-between">
+                    <span id="metric-health-ratio" class="text-2xl font-bold text-emerald-400">5 / 5</span>
+                    <span class="text-xs px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-400 border border-emerald-800/60">Ayakta</span>
+                </div>
+                <p class="text-[11px] text-zinc-500 mt-1">Product, Cart, Inventory, Payment, Order</p>
+            </div>
+
+            <!-- Card 2 -->
+            <div class="bg-zinc-950 border border-zinc-800/90 rounded-xl p-4 shadow-sm hover:border-zinc-700 transition">
+                <span class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Aktif Kaos Senaryosu</span>
+                <div class="mt-2 flex items-baseline justify-between">
+                    <span id="metric-chaos-scenario" class="text-lg font-bold text-amber-400 truncate">F0 (Temel)</span>
+                </div>
+                <p id="metric-chaos-desc" class="text-[11px] text-zinc-500 mt-1 truncate">Hata enjeksiyonu yok</p>
+            </div>
+
+            <!-- Card 3 -->
+            <div class="bg-zinc-950 border border-zinc-800/90 rounded-xl p-4 shadow-sm hover:border-zinc-700 transition">
+                <span class="text-xs font-medium text-zinc-400 uppercase tracking-wider">İşlem Değişmezleri (Invariants)</span>
+                <div class="mt-2 flex items-baseline justify-between">
+                    <span id="metric-invariants" class="text-2xl font-bold text-emerald-400">0 İhlal</span>
+                    <span class="text-xs px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-400 border border-emerald-800/60">Sert Kısıt</span>
+                </div>
+                <p class="text-[11px] text-zinc-500 mt-1">Sıfır mükerrer ödeme &amp; Sıfır kayıp sipariş</p>
+            </div>
+
+            <!-- Card 4 -->
+            <div class="bg-zinc-950 border border-zinc-800/90 rounded-xl p-4 shadow-sm hover:border-zinc-700 transition">
+                <span class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Sentetik Yük (Trafik)</span>
+                <div class="mt-2 flex items-baseline justify-between">
+                    <span id="metric-traffic" class="text-2xl font-bold text-teal-400">0 TPS</span>
+                    <span id="metric-traffic-status" class="text-xs px-2 py-0.5 rounded bg-zinc-900 text-zinc-400 border border-zinc-800">Durduruldu</span>
+                </div>
+                <p id="metric-traffic-totals" class="text-[11px] text-zinc-500 mt-1">0 gönderildi | 0 başarılı</p>
+            </div>
+        </div>
+
+        <!-- Topoloji & Kaos Kontrol Satırı -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <!-- Mikroservis Topolojisi -->
+            <div class="lg:col-span-2 bg-zinc-950 border border-zinc-800/90 rounded-xl p-5 shadow-sm space-y-4">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-sm font-semibold text-zinc-200 uppercase tracking-wider flex items-center gap-2">
+                        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                        Mikroservis Topolojisi ve Canlı Sağlık
+                    </h2>
+                    <span class="text-xs text-zinc-500">Database per Service (Port 8001 - 8005)</span>
+                </div>
+
+                <div id="topology-container" class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                    <!-- Servis Kartları JS ile Doldurulacak -->
+                </div>
+
+                <!-- Sipariş Durum Sayaçları -->
+                <div class="border-t border-zinc-900 pt-3 grid grid-cols-4 gap-2 text-center text-xs">
+                    <div class="bg-black/60 p-2.5 rounded-lg border border-zinc-800/80">
+                        <span class="text-zinc-400 text-[11px]">Onaylanan (Confirmed)</span>
+                        <div id="stat-confirmed" class="text-base font-bold text-emerald-400 mt-0.5">0</div>
+                    </div>
+                    <div class="bg-black/60 p-2.5 rounded-lg border border-zinc-800/80">
+                        <span class="text-zinc-400 text-[11px]">Telafi/İptal (Cancelled)</span>
+                        <div id="stat-cancelled" class="text-base font-bold text-amber-400 mt-0.5">0</div>
+                    </div>
+                    <div class="bg-black/60 p-2.5 rounded-lg border border-zinc-800/80">
+                        <span class="text-zinc-400 text-[11px]">Ödeme Bekliyor (Pending)</span>
+                        <div id="stat-pending" class="text-base font-bold text-teal-400 mt-0.5">0</div>
+                    </div>
+                    <div class="bg-black/60 p-2.5 rounded-lg border border-zinc-800/80">
+                        <span class="text-zinc-400 text-[11px]">Başarısız (Failed)</span>
+                        <div id="stat-failed" class="text-base font-bold text-rose-400 mt-0.5">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kaos Enjeksiyon Paneli -->
+            <div class="bg-zinc-950 border border-zinc-800/90 rounded-xl p-5 shadow-sm space-y-4">
+                <h2 class="text-sm font-semibold text-zinc-200 uppercase tracking-wider flex items-center gap-2">
+                    <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    Kaos Enjeksiyon Masası (F0 - F7)
+                </h2>
+
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs text-zinc-400 mb-1">Senaryo Seçimi:</label>
+                        <select id="chaos-select" class="w-full bg-black border border-zinc-800 rounded px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-amber-500">
+                            <option value="F0">F0: Sağlıklı Temel (Hata Yok)</option>
+                            <option value="F1">F1: Tek Ödeme Kopyasını Arızaya Zorlama</option>
+                            <option value="F2">F2: Tüm Ödeme Kopyalarını Durdurma (503)</option>
+                            <option value="F3">F3: Ağ Gecikmesi (500ms Gecikme)</option>
+                            <option value="F4">F4: Paket Kaybı / Zaman Aşımı (Timeout)</option>
+                            <option value="F5">F5: CPU Çekişmesi / Yüksek Kaynak Baskısı</option>
+                            <option value="F6">F6: Stok Servisi İzolasyonu</option>
+                            <option value="F7">F7: Birleşik Hata (Gecikme + Hata)</option>
+                        </select>
+                    </div>
+
+                    <div class="flex gap-2 pt-2">
+                        <button onclick="injectSelectedChaos()" class="flex-1 bg-amber-600 hover:bg-amber-500 text-black font-bold py-2 rounded text-xs transition shadow">
+                            Hatayı Enjekte Et
+                        </button>
+                        <button onclick="resetChaos()" class="bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-medium px-4 py-2 rounded text-xs transition border border-zinc-800">
+                            Temizle
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Trafik Üreteci -->
+                <div class="border-t border-zinc-900 pt-4 space-y-2">
+                    <label class="block text-xs font-semibold text-zinc-300 uppercase tracking-wider">Sentetik Sipariş Trafiği:</label>
+                    <div class="flex items-center gap-2">
+                        <select id="load-tps-select" class="bg-black border border-zinc-800 rounded px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-teal-500">
+                            <option value="10">10 İstek/sn</option>
+                            <option value="25" selected>25 İstek/sn (F0 Temel)</option>
+                            <option value="50">50 İstek/sn</option>
+                            <option value="100">100 İstek/sn</option>
+                        </select>
+                        <button id="btn-load-toggle" onclick="toggleLoad()" class="flex-1 bg-teal-600 hover:bg-teal-500 text-black font-bold py-1.5 rounded text-xs transition">
+                            Trafiği Başlat
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Canlı Depo Stok Durumu -->
+        <div class="bg-zinc-950 border border-zinc-800/90 rounded-xl p-5 shadow-sm space-y-3">
+            <div class="flex justify-between items-center">
+                <h2 class="text-sm font-semibold text-zinc-200 uppercase tracking-wider flex items-center gap-2">
+                    <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
+                    Canlı Depo Stok Takibi (Inventory Level)
+                </h2>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-zinc-500">Stok tükenirse siparişler "FAILED" olarak reddedilir.</span>
+                    <button onclick="replenishStock()" class="text-xs bg-zinc-900 hover:bg-zinc-850 hover:bg-zinc-800 border border-zinc-700 text-teal-300 px-2.5 py-1 rounded transition">
+                        +10.000 Stok Ekle
+                    </button>
+                </div>
+            </div>
+            <div id="stock-container" class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                <!-- Stok kartları JS ile doldurulacak -->
+            </div>
+        </div>
+
+        <!-- Canlı Olay Günlüğü & Kök Neden Dağılımı -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <!-- Sol: Hata Nedenleri Dağılımı -->
+            <div class="bg-zinc-950 border border-zinc-800/90 rounded-xl p-5 shadow-sm space-y-4">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-sm font-semibold text-zinc-200 uppercase tracking-wider flex items-center gap-2">
+                        <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                        Hata Nedenleri Analizi
+                    </h2>
+                    <span id="failure-total-badge" class="text-xs px-2 py-0.5 rounded bg-rose-950/60 text-rose-300 border border-rose-800/60">0 Hata</span>
+                </div>
+                <p class="text-[11px] text-zinc-400">Siparişlerin neden başarısız veya telafi (iptal) edildiğinin canlı gerekçe dökümü:</p>
+                <div id="failure-reasons-list" class="space-y-2 text-xs">
+                    <!-- Hata Nedenleri JS ile doldurulacak -->
+                    <div class="text-zinc-500 italic py-2 text-center">Henüz başarısız sipariş kaydedilmedi.</div>
+                </div>
+            </div>
+
+            <!-- Sağ: Canlı İşlem ve Olay Akışı Terminali -->
+            <div class="lg:col-span-2 bg-zinc-950 border border-zinc-800/90 rounded-xl p-5 shadow-sm space-y-3 flex flex-col">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-sm font-semibold text-zinc-200 uppercase tracking-wider flex items-center gap-2">
+                        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        Canlı İşlem &amp; Saga Olay Akışı (Audit Log)
+                    </h2>
+                    <span class="text-xs text-zinc-500 font-mono">Son 30 İşlem</span>
+                </div>
+                
+                <!-- Terminal Görünümlü Log Kutusu -->
+                <div class="bg-black/90 border border-zinc-800/90 rounded-lg p-3 font-mono text-xs overflow-y-auto max-h-72 space-y-2 shadow-inner">
+                    <div id="recent-logs-container" class="space-y-1.5">
+                        <!-- Log satırları JS ile eklenecek -->
+                        <div class="text-zinc-600 italic">Sipariş trafiği bekleniyor...</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- CARA-Opt Karar Döngüsü & Pareto Cephesi Satırı -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+            <!-- CARA-Opt Karar Motoru (Şekil 1) -->
+            <div class="bg-zinc-950 border border-zinc-800/90 rounded-xl p-5 shadow-sm space-y-4">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-sm font-semibold text-zinc-200 uppercase tracking-wider flex items-center gap-2">
+                        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                        CARA-Opt Karar Döngüsü (Şekil 1)
+                    </h2>
+                    <button onclick="evaluateCaraOpt()" class="text-xs bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700/80 px-2.5 py-1 rounded transition">
+                        Yeniden Değerlendir
+                    </button>
+                </div>
+
+                <div class="space-y-3 text-xs">
+                    <!-- Kök Neden ve Güven Kapısı -->
+                    <div class="bg-black/80 p-3 rounded-lg border border-zinc-800/80 space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-zinc-400">Olası Kök Neden (Top-1):</span>
+                            <span id="cara-top-candidate" class="font-bold text-amber-400 text-sm">--</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-zinc-400">Kalibre Edilmiş Güven (q):</span>
+                            <span id="cara-confidence-q" class="font-mono font-bold text-zinc-200">--</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-zinc-400">Güven Kapısı (q &ge; &tau;<sub>q</sub>=0.80):</span>
+                            <span id="cara-gate-status" class="px-2 py-0.5 rounded text-[11px] bg-zinc-900 text-zinc-400 border border-zinc-800">Kontrol Ediliyor</span>
+                        </div>
+                    </div>
+
+                    <!-- Seçilen Eylem ve Maliyet -->
+                    <div class="bg-black/80 p-3 rounded-lg border border-zinc-800/80 space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-zinc-400">Seçilen Eylem (a*):</span>
+                            <span id="cara-selected-action" class="font-bold text-emerald-400 text-right">--</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-zinc-400">Eylem Maliyeti J(a*) / Eylem Yok J(a0):</span>
+                            <span id="cara-action-costs" class="font-mono text-zinc-300">--</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-zinc-400">Kazanç &Delta;J &ge; &tau;<sub>f</sub>(0.15):</span>
+                            <span id="cara-gain-status" class="font-mono text-emerald-400 font-bold">--</span>
+                        </div>
+                    </div>
+
+                    <!-- Açıklanabilirlik (SHAP Katkıları) -->
+                    <div>
+                        <span class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider block mb-1">Karar Açıklanabilirliği (SHAP Terimleri):</span>
+                        <div id="shap-container" class="space-y-1.5">
+                            <!-- SHAP barları JS ile doldurulacak -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pareto Cephesi Grafiği -->
+            <div class="bg-zinc-950 border border-zinc-800/90 rounded-xl p-5 shadow-sm space-y-3">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-sm font-semibold text-zinc-200 uppercase tracking-wider flex items-center gap-2">
+                        <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path></svg>
+                        NSGA-II Çok Amaçlı Pareto Cephesi
+                    </h2>
+                    <span class="text-xs text-emerald-400 font-mono">Hiperhacim: +27.4%</span>
+                </div>
+                <p class="text-[11px] text-zinc-400">Kurtarma Süresi (sn) ile p95 Gecikme (ms) arasındaki ödünleşim ve seçilen çalışma noktası.</p>
+                <div class="h-64 relative">
+                    <canvas id="paretoChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Scripting -->
+    <script>
+        let paretoChartInstance = null;
+        let isLoadRunning = false;
+
+        async function fetchStatus() {
+            try {
+                const res = await fetch('/api/status');
+                const data = await res.json();
+                renderTopology(data.topology);
+                renderOrderStats(data.order_stats);
+                renderChaos(data.chaos);
+                renderLoad(data.load);
+            } catch (err) {
+                console.error("Status fetch error:", err);
+            }
+        }
+
+        function renderTopology(topology) {
+            if (!topology || !topology.services) return;
+            const container = document.getElementById('topology-container');
+            container.innerHTML = '';
+
+            document.getElementById('metric-health-ratio').textContent = `${topology.healthy_count} / ${topology.total_count}`;
+
+            topology.services.forEach(s => {
+                const isUp = s.status === 'UP';
+                const card = document.createElement('div');
+                card.className = `p-3 rounded-lg border text-center transition ${
+                    isUp ? 'bg-black/70 border-zinc-800 hover:border-zinc-700' : 'bg-rose-950/40 border-rose-800'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-center gap-1.5 mb-1">
+                        <span class="w-2 h-2 rounded-full ${isUp ? 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.7)]' : 'bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.7)]'}"></span>
+                        <span class="font-bold text-xs ${isUp ? 'text-zinc-200' : 'text-rose-400'}">${s.name.replace('-service', '')}</span>
+                    </div>
+                    <div class="text-[11px] font-mono text-zinc-400">${s.latency_ms >= 0 ? s.latency_ms + ' ms' : 'N/A'}</div>
+                    <div class="text-[10px] mt-1 ${isUp ? 'text-emerald-400 font-medium' : 'text-rose-400 font-bold'}">${s.status}</div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderOrderStats(stats) {
+            if (!stats) return;
+            document.getElementById('stat-confirmed').textContent = stats.confirmed_orders || 0;
+            document.getElementById('stat-cancelled').textContent = stats.cancelled_orders || 0;
+            document.getElementById('stat-pending').textContent = stats.payment_pending_orders || 0;
+            document.getElementById('stat-failed').textContent = stats.failed_orders || 0;
+
+            const inv = stats.invariants;
+            if (inv) {
+                const invText = document.getElementById('metric-invariants');
+                if (inv.invariants_satisfied) {
+                    invText.textContent = "0 İhlal";
+                    invText.className = "text-2xl font-bold text-emerald-400";
+                } else {
+                    invText.textContent = `${inv.duplicate_payment_violations} İhlal!`;
+                    invText.className = "text-2xl font-bold text-rose-500";
+                }
+            }
+
+            // Render Stock
+            renderStock(stats.stock || []);
+
+            // Render Failure Reasons
+            renderFailureReasons(stats.failure_reasons || {}, (stats.failed_orders || 0) + (stats.cancelled_orders || 0));
+
+            // Render Recent Logs
+            renderRecentLogs(stats.recent_orders || []);
+        }
+
+        function renderStock(stocks) {
+            const container = document.getElementById('stock-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const productNames = {
+                'prod-1': 'Laptop Pro 15',
+                'prod-2': 'Kablosuz Mouse',
+                'prod-3': 'Mekanik Klavye',
+                'prod-4': '4K Monitör',
+                'prod-5': 'BT Kulaklık'
+            };
+
+            stocks.forEach(item => {
+                const pid = item.product_id || item.productId;
+                const avail = item.available_qty !== undefined ? item.available_qty : item.availableQty;
+                const reserved = item.reserved_qty !== undefined ? item.reserved_qty : item.reservedQty;
+                const isOutOfStock = avail <= 0;
+
+                const card = document.createElement('div');
+                card.className = `p-3 rounded-lg border transition ${
+                    isOutOfStock 
+                        ? 'bg-rose-950/30 border-rose-800/80 shadow-[0_0_8px_rgba(244,63,94,0.15)]' 
+                        : 'bg-black/70 border-zinc-800'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between text-xs mb-1">
+                        <span class="font-bold ${isOutOfStock ? 'text-rose-400' : 'text-zinc-200'}">${productNames[pid] || pid}</span>
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded ${
+                            isOutOfStock ? 'bg-rose-900/60 text-rose-300 font-bold' : 'bg-zinc-800 text-zinc-400'
+                        }">${pid}</span>
+                    </div>
+                    <div class="flex justify-between items-baseline mt-2">
+                        <span class="text-[11px] text-zinc-400">Mevcut:</span>
+                        <span class="text-base font-mono font-bold ${isOutOfStock ? 'text-rose-400 animate-pulse' : 'text-teal-400'}">
+                            ${avail} adet
+                        </span>
+                    </div>
+                    <div class="flex justify-between items-center text-[10px] text-zinc-500 mt-0.5">
+                        <span>Rezerve: ${reserved}</span>
+                        ${isOutOfStock ? '<span class="text-rose-400 font-bold tracking-wider">TÜKENDİ!</span>' : '<span class="text-emerald-500">Hazır</span>'}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderFailureReasons(reasons, totalFailures) {
+            const container = document.getElementById('failure-reasons-list');
+            const totalBadge = document.getElementById('failure-total-badge');
+            if (!container) return;
+
+            totalBadge.textContent = `${totalFailures} Hata / İptal`;
+            container.innerHTML = '';
+
+            const entries = Object.entries(reasons);
+            if (entries.length === 0) {
+                container.innerHTML = '<div class="text-zinc-500 italic py-2 text-center">Henüz kaydedilmiş hata yok.</div>';
+                return;
+            }
+
+            entries.sort((a, b) => b[1] - a[1]); // Azalan sıra
+
+            entries.forEach(([reason, count]) => {
+                const item = document.createElement('div');
+                item.className = 'bg-black/60 border border-zinc-800/80 rounded-lg p-2.5 flex justify-between items-start gap-2';
+
+                let iconColor = 'text-amber-400';
+                if (reason.toLowerCase().includes('yetersiz stok')) iconColor = 'text-rose-400';
+                if (reason.toLowerCase().includes('ödeme')) iconColor = 'text-amber-400';
+
+                item.innerHTML = `
+                    <div class="flex items-start gap-2">
+                        <span class="mt-0.5 ${iconColor}">●</span>
+                        <span class="text-zinc-300 text-[11px] font-medium leading-relaxed">${reason}</span>
+                    </div>
+                    <span class="font-mono font-bold text-xs px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-200 whitespace-nowrap">
+                        ${count} kez
+                    </span>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function renderRecentLogs(orders) {
+            const container = document.getElementById('recent-logs-container');
+            if (!container) return;
+
+            if (!orders || orders.length === 0) {
+                container.innerHTML = '<div class="text-zinc-600 italic">Sipariş trafiği bekleniyor...</div>';
+                return;
+            }
+
+            container.innerHTML = '';
+
+            orders.forEach(o => {
+                const row = document.createElement('div');
+                row.className = 'py-1 border-b border-zinc-900/90 flex flex-wrap items-center justify-between gap-2 text-[11px] leading-tight';
+
+                let badgeClass = 'text-zinc-400 bg-zinc-900 border-zinc-800';
+                let dotColor = 'bg-zinc-400';
+                let statusLabel = o.status;
+
+                if (o.status === 'CONFIRMED') {
+                    badgeClass = 'text-emerald-400 bg-emerald-950/60 border-emerald-800/80';
+                    dotColor = 'bg-emerald-400';
+                    statusLabel = 'ONAYLANDI';
+                } else if (o.status === 'CANCELLED') {
+                    badgeClass = 'text-amber-400 bg-amber-950/60 border-amber-800/80';
+                    dotColor = 'bg-amber-400';
+                    statusLabel = 'TELAFİ EDİLDİ';
+                } else if (o.status === 'FAILED') {
+                    badgeClass = 'text-rose-400 bg-rose-950/60 border-rose-800/80';
+                    dotColor = 'bg-rose-400';
+                    statusLabel = 'BAŞARISIZ';
+                } else if (o.status === 'PAYMENT_PENDING') {
+                    badgeClass = 'text-cyan-400 bg-cyan-950/60 border-cyan-800/80';
+                    dotColor = 'bg-cyan-400';
+                    statusLabel = 'ÖDEME BEKLİYOR';
+                }
+
+                const timeStr = o.created_at ? o.created_at.substring(11, 19) : '--:--:--';
+                const reasonStr = o.error_message 
+                    ? `<span class="text-rose-300 font-sans font-normal ml-1">→ ${o.error_message}</span>`
+                    : (o.status === 'CONFIRMED' ? '<span class="text-emerald-400 font-sans font-normal ml-1">→ Stok rezerve edildi, ödeme alındı</span>' : '');
+
+                row.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="text-zinc-500 font-mono text-[10px]">${timeStr}</span>
+                        <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${badgeClass}">${statusLabel}</span>
+                        <span class="text-zinc-300 font-bold">${o.order_id}</span>
+                        ${reasonStr}
+                    </div>
+                    <div class="text-zinc-400 font-mono text-[10px]">
+                        ${o.amount ? o.amount.toLocaleString('tr-TR') + ' ₺' : ''}
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function renderChaos(chaos) {
+            if (!chaos) return;
+            document.getElementById('metric-chaos-scenario').textContent = chaos.active_scenario || 'F0';
+            const details = chaos.details || {};
+            document.getElementById('metric-chaos-desc').textContent = details.description || '';
+        }
+
+        function renderLoad(load) {
+            if (!load) return;
+            isLoadRunning = load.running;
+            const btn = document.getElementById('btn-load-toggle');
+            const statusBadge = document.getElementById('metric-traffic-status');
+            const tpsText = document.getElementById('metric-traffic');
+
+            if (isLoadRunning) {
+                btn.textContent = "Trafiği Durdur";
+                btn.className = "flex-1 bg-rose-600 hover:bg-rose-500 text-white font-bold py-1.5 rounded text-xs transition";
+                statusBadge.textContent = "Aktif";
+                statusBadge.className = "text-xs px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-400 border border-emerald-800/60";
+                tpsText.textContent = `${load.target_tps} TPS`;
+            } else {
+                btn.textContent = "Trafiği Başlat";
+                btn.className = "flex-1 bg-teal-600 hover:bg-teal-500 text-black font-bold py-1.5 rounded text-xs transition";
+                statusBadge.textContent = "Durduruldu";
+                statusBadge.className = "text-xs px-2 py-0.5 rounded bg-zinc-900 text-zinc-400 border border-zinc-800";
+                tpsText.textContent = "0 TPS";
+            }
+
+            document.getElementById('metric-traffic-totals').textContent = 
+                `${load.total_sent || 0} gönderildi | ${load.successful || 0} başarılı`;
+        }
+
+        async function injectSelectedChaos() {
+            const scenario = document.getElementById('chaos-select').value;
+            await fetch('/api/chaos/inject', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ scenario: scenario, delay: 0.5 })
+            });
+            fetchStatus();
+            evaluateCaraOpt();
+        }
+
+        async function resetChaos() {
+            await fetch('/api/chaos/reset', { method: 'POST' });
+            fetchStatus();
+            evaluateCaraOpt();
+        }
+
+        async function toggleLoad() {
+            if (isLoadRunning) {
+                await fetch('/api/load/stop', { method: 'POST' });
+            } else {
+                const tps = parseInt(document.getElementById('load-tps-select').value);
+                await fetch('/api/load/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ tps: tps })
+                });
+            }
+            fetchStatus();
+        }
+
+        async function replenishStock() {
+            try {
+                await fetch('/api/inventory/replenish?amount=10000', { method: 'POST' });
+                fetchStatus();
+            } catch (e) {
+                console.error("Replenish failed:", e);
+            }
+        }
+
+        async function evaluateCaraOpt() {
+            try {
+                const res = await fetch('/api/cara-opt/evaluate');
+                const data = await res.json();
+
+                document.getElementById('cara-top-candidate').textContent = data.top_candidate || 'none';
+                document.getElementById('cara-confidence-q').textContent = `q = ${(data.confidence_q * 100).toFixed(0)}%`;
+
+                const gateBadge = document.getElementById('cara-gate-status');
+                if (data.confidence_gate_passed) {
+                    gateBadge.textContent = "GEÇTİ (Müdahale İzinli)";
+                    gateBadge.className = "px-2 py-0.5 rounded text-[11px] bg-emerald-950/60 text-emerald-400 border border-emerald-800/60";
+                } else {
+                    gateBadge.textContent = "BEKLEMEDE (q < tau_q, Yanlış Müdahale Engellendi)";
+                    gateBadge.className = "px-2 py-0.5 rounded text-[11px] bg-amber-950/60 text-amber-400 border border-amber-800/60";
+                }
+
+                document.getElementById('cara-selected-action').textContent = data.selected_action;
+                document.getElementById('cara-action-costs').textContent = `J(a*)=${data.optimal_cost_j} / J(a0)=${data.current_cost_j_a0}`;
+                document.getElementById('cara-gain-status').textContent = `ΔJ = ${data.gain_delta_j} (${data.action_executed ? 'UYGULANDI' : 'YETERSİZ KAZANÇ'})`;
+
+                // Render SHAP
+                const shapContainer = document.getElementById('shap-container');
+                shapContainer.innerHTML = '';
+                for (const [key, val] of Object.entries(data.shap_contributions || {})) {
+                    const row = document.createElement('div');
+                    row.className = 'space-y-0.5';
+                    row.innerHTML = `
+                        <div class="flex justify-between text-[11px] text-zinc-400">
+                            <span>${key}</span>
+                            <span class="font-mono text-teal-400">+${(val * 100).toFixed(0)}%</span>
+                        </div>
+                        <div class="w-full bg-zinc-900 h-1.5 rounded-full overflow-hidden border border-zinc-800">
+                            <div class="bg-teal-500 h-full rounded-full" style="width: ${val * 100}%"></div>
+                        </div>
+                    `;
+                    shapContainer.appendChild(row);
+                }
+            } catch (err) {
+                console.error("Cara-Opt evaluate error:", err);
+            }
+        }
+
+        async function initParetoChart() {
+            try {
+                const res = await fetch('/api/pareto');
+                const data = await res.json();
+
+                const ctx = document.getElementById('paretoChart').getContext('2d');
+                const paretoPoints = data.pareto_solutions.map(p => ({
+                    x: p.recovery_time_sec,
+                    y: p.p95_latency_ms,
+                    label: p.type
+                }));
+
+                const baseline = data.manual_baseline;
+
+                paretoChartInstance = new Chart(ctx, {
+                    type: 'scatter',
+                    data: {
+                        datasets: [
+                            {
+                                label: 'NSGA-II Pareto Çözümleri',
+                                data: paretoPoints,
+                                backgroundColor: '#14b8a6',
+                                borderColor: '#0d9488',
+                                pointRadius: 6,
+                                pointHoverRadius: 9
+                            },
+                            {
+                                label: 'Statik / Elle Ayarlı Eşikler (Temel)',
+                                data: [{ x: baseline.recovery_time_sec, y: baseline.p95_latency_ms }],
+                                backgroundColor: '#f43f5e',
+                                borderColor: '#e11d48',
+                                pointRadius: 9,
+                                pointStyle: 'triangle'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: {
+                                title: { display: true, text: 'Kurtarma Süresi (saniye) [Küçük daha iyi]', color: '#a1a1aa' },
+                                grid: { color: '#27272a' },
+                                ticks: { color: '#a1a1aa' }
+                            },
+                            y: {
+                                title: { display: true, text: 'p95 Gecikme (ms) [Küçük daha iyi]', color: '#a1a1aa' },
+                                grid: { color: '#27272a' },
+                                ticks: { color: '#a1a1aa' }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                labels: { color: '#e4e4e7', font: { size: 11 } }
+                            }
+                        }
+                    }
+                });
+            } catch (err) {
+                console.error("Pareto chart error:", err);
+            }
+        }
+
+        async function resetAllDatabases() {
+            if (confirm("Tüm mikroservislerin durumunu ve siparişlerini sıfırlamak istediğinize emin misiniz?")) {
+                await fetch('/api/system/reset-all', { method: 'POST' });
+                fetchStatus();
+                evaluateCaraOpt();
+            }
+        }
+
+        // Interval & Init
+        setInterval(fetchStatus, 1500);
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('system-time').textContent = now.toLocaleTimeString('tr-TR');
+        }, 1000);
+
+        fetchStatus();
+        evaluateCaraOpt();
+        initParetoChart();
+    </script>
+</body>
+</html>
