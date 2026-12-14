@@ -6,9 +6,16 @@
     <title>CARA-Opt | Dayanıklılık & Kaos Mühendisliği Denetleyicisi</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { theme: { extend: { colors: {"black": "rgb(var(--black) / <alpha-value>)", "zinc": {"100": "rgb(var(--zinc-100) / <alpha-value>)", "200": "rgb(var(--zinc-200) / <alpha-value>)", "300": "rgb(var(--zinc-300) / <alpha-value>)", "400": "rgb(var(--zinc-400) / <alpha-value>)", "500": "rgb(var(--zinc-500) / <alpha-value>)", "600": "rgb(var(--zinc-600) / <alpha-value>)", "700": "rgb(var(--zinc-700) / <alpha-value>)", "800": "rgb(var(--zinc-800) / <alpha-value>)", "850": "rgb(var(--zinc-850) / <alpha-value>)", "900": "rgb(var(--zinc-900) / <alpha-value>)", "950": "rgb(var(--zinc-950) / <alpha-value>)"}, "emerald": {"300": "rgb(var(--emerald-300) / <alpha-value>)", "400": "rgb(var(--emerald-400) / <alpha-value>)", "500": "rgb(var(--emerald-500) / <alpha-value>)", "600": "rgb(var(--emerald-600) / <alpha-value>)", "800": "rgb(var(--emerald-800) / <alpha-value>)", "900": "rgb(var(--emerald-900) / <alpha-value>)", "950": "rgb(var(--emerald-950) / <alpha-value>)"}, "teal": {"300": "rgb(var(--teal-300) / <alpha-value>)", "400": "rgb(var(--teal-400) / <alpha-value>)", "500": "rgb(var(--teal-500) / <alpha-value>)", "600": "rgb(var(--teal-600) / <alpha-value>)", "800": "rgb(var(--teal-800) / <alpha-value>)", "900": "rgb(var(--teal-900) / <alpha-value>)", "950": "rgb(var(--teal-950) / <alpha-value>)"}, "rose": {"300": "rgb(var(--rose-300) / <alpha-value>)", "400": "rgb(var(--rose-400) / <alpha-value>)", "500": "rgb(var(--rose-500) / <alpha-value>)", "600": "rgb(var(--rose-600) / <alpha-value>)", "800": "rgb(var(--rose-800) / <alpha-value>)", "900": "rgb(var(--rose-900) / <alpha-value>)", "950": "rgb(var(--rose-950) / <alpha-value>)"}, "amber": {"300": "rgb(var(--amber-300) / <alpha-value>)", "400": "rgb(var(--amber-400) / <alpha-value>)", "500": "rgb(var(--amber-500) / <alpha-value>)", "600": "rgb(var(--amber-600) / <alpha-value>)", "800": "rgb(var(--amber-800) / <alpha-value>)", "900": "rgb(var(--amber-900) / <alpha-value>)", "950": "rgb(var(--amber-950) / <alpha-value>)"}, "cyan": {"300": "rgb(var(--cyan-300) / <alpha-value>)", "400": "rgb(var(--cyan-400) / <alpha-value>)", "500": "rgb(var(--cyan-500) / <alpha-value>)", "600": "rgb(var(--cyan-600) / <alpha-value>)", "800": "rgb(var(--cyan-800) / <alpha-value>)", "900": "rgb(var(--cyan-900) / <alpha-value>)", "950": "rgb(var(--cyan-950) / <alpha-value>)"}} } } };
+        // Kayıtlı tema, sayfa çizilmeden uygulanır (varsayılan: açık)
+        if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
+    </script>
     <!-- Chart.js CDN -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
+        :root { color-scheme: light; --black:244 244 245;--zinc-100:24 24 27;--zinc-200:39 39 42;--zinc-300:63 63 70;--zinc-400:82 82 91;--zinc-500:99 99 107;--zinc-600:139 139 148;--zinc-700:212 212 216;--zinc-800:228 228 231;--zinc-850:236 236 238;--zinc-900:244 244 245;--zinc-950:255 255 255;--emerald-300:6 95 70;--emerald-400:4 120 87;--emerald-500:5 150 105;--emerald-600:5 150 105;--emerald-800:167 243 208;--emerald-900:167 243 208;--emerald-950:209 250 229;--teal-300:17 94 89;--teal-400:15 118 110;--teal-500:13 148 136;--teal-600:13 148 136;--teal-800:153 246 228;--teal-900:153 246 228;--teal-950:204 251 241;--rose-300:159 18 57;--rose-400:190 18 60;--rose-500:225 29 72;--rose-600:225 29 72;--rose-800:254 205 211;--rose-900:254 205 211;--rose-950:255 228 230;--amber-300:146 64 14;--amber-400:180 83 9;--amber-500:217 119 6;--amber-600:180 83 9;--amber-800:253 230 138;--amber-900:253 230 138;--amber-950:254 243 199;--cyan-300:21 94 117;--cyan-400:14 116 144;--cyan-500:8 145 178;--cyan-600:8 145 178;--cyan-800:165 243 252;--cyan-900:165 243 252;--cyan-950:207 250 254; }
+        :root.dark { color-scheme: dark; --black:0 0 0;--zinc-100:244 244 245;--zinc-200:228 228 231;--zinc-300:212 212 216;--zinc-400:161 161 170;--zinc-500:113 113 122;--zinc-600:82 82 91;--zinc-700:63 63 70;--zinc-800:39 39 42;--zinc-850:31 31 35;--zinc-900:24 24 27;--zinc-950:9 9 11;--emerald-300:110 231 183;--emerald-400:52 211 153;--emerald-500:16 185 129;--emerald-600:5 150 105;--emerald-800:6 95 70;--emerald-900:6 78 59;--emerald-950:2 44 34;--teal-300:94 234 212;--teal-400:45 212 191;--teal-500:20 184 166;--teal-600:13 148 136;--teal-800:17 94 89;--teal-900:19 78 74;--teal-950:4 47 46;--rose-300:253 164 175;--rose-400:251 113 133;--rose-500:244 63 94;--rose-600:225 29 72;--rose-800:159 18 57;--rose-900:136 19 55;--rose-950:76 5 25;--amber-300:252 211 77;--amber-400:251 191 36;--amber-500:245 158 11;--amber-600:217 119 6;--amber-800:146 64 14;--amber-900:120 53 15;--amber-950:69 26 3;--cyan-300:103 232 249;--cyan-400:34 211 238;--cyan-500:6 182 212;--cyan-600:8 145 178;--cyan-800:21 94 117;--cyan-900:22 78 99;--cyan-950:8 51 68; }
         @keyframes pulse-subtle {
             0%, 100% { opacity: 1; }
             50% { opacity: 0.6; }
@@ -19,18 +26,18 @@
             height: 6px;
         }
         ::-webkit-scrollbar-track {
-            background: #09090b;
+            background: rgb(var(--zinc-950));
         }
         ::-webkit-scrollbar-thumb {
-            background: #27272a;
+            background: rgb(var(--zinc-700));
             border-radius: 3px;
         }
         ::-webkit-scrollbar-thumb:hover {
-            background: #3f3f46;
+            background: rgb(var(--zinc-600));
         }
     </style>
 </head>
-<body class="bg-black text-zinc-100 min-h-screen font-sans selection:bg-zinc-800 selection:text-white">
+<body class="bg-black text-zinc-100 min-h-screen font-sans selection:bg-zinc-800 selection:text-zinc-100">
 
     <!-- Header -->
     <header class="border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur sticky top-0 z-50 px-6 py-4 flex flex-wrap justify-between items-center gap-4">
@@ -45,6 +52,7 @@
         </div>
         <div class="flex items-center gap-3 text-xs">
             <span id="system-time" class="text-zinc-500 font-mono">--:--:--</span>
+            <button id="theme-toggle" type="button" onclick="toggleTheme()" role="switch" class="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 px-3 py-1.5 rounded transition font-medium"></button>
             <button onclick="replenishStock()" class="bg-teal-950/60 hover:bg-teal-900 border border-teal-800/80 text-teal-300 px-3 py-1.5 rounded transition font-medium flex items-center gap-1.5">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
                 Depo Stoklarını Doldur (+10.000)
@@ -724,7 +732,34 @@
             }
         }
 
+        function themeColor(name) {
+            return `rgb(${getComputedStyle(document.documentElement).getPropertyValue('--' + name)})`;
+        }
+
+        function applyThemeUi() {
+            const dark = document.documentElement.classList.contains('dark');
+            const btn = document.getElementById('theme-toggle');
+            btn.textContent = dark ? '☀️ Açık Tema' : '🌙 Koyu Tema';
+            btn.setAttribute('aria-checked', dark);
+            if (!paretoChartInstance) return;
+            const o = paretoChartInstance.options;
+            for (const axis of [o.scales.x, o.scales.y]) {
+                axis.title.color = themeColor('zinc-400');
+                axis.ticks.color = themeColor('zinc-400');
+                axis.grid.color = themeColor('zinc-800');
+            }
+            o.plugins.legend.labels.color = themeColor('zinc-200');
+            paretoChartInstance.update();
+        }
+
+        function toggleTheme() {
+            const dark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', dark ? 'dark' : 'light');
+            applyThemeUi();
+        }
+
         // Interval & Init
+        applyThemeUi();
         setInterval(fetchStatus, 1500);
         setInterval(() => {
             const now = new Date();
@@ -733,7 +768,7 @@
 
         fetchStatus();
         evaluateCaraOpt();
-        initParetoChart();
+        initParetoChart().then(applyThemeUi);
     </script>
 </body>
 </html>
